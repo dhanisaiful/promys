@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:promys/helper/user_prefs.dart';
 
+import '../ads/admob_manager.dart';
 import '../custom/custom_colors.dart';
 
 class CategoryPromptView extends StatefulWidget {
@@ -10,6 +12,8 @@ class CategoryPromptView extends StatefulWidget {
 }
 
 class _CategoryPromptViewState extends State<CategoryPromptView> {
+  int counter = 0;
+
   @override
   Widget build(BuildContext context) {
     final args =
@@ -24,7 +28,10 @@ class _CategoryPromptViewState extends State<CategoryPromptView> {
 
     return Scaffold(
       backgroundColor: CustomColors.colorBackgroundActivity,
-      appBar: AppBar(title: Text(category['title']), backgroundColor: CustomColors.colorBackgroundActivity,),
+      appBar: AppBar(
+        title: Text(category['title']),
+        backgroundColor: CustomColors.colorBackgroundActivity,
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -35,12 +42,40 @@ class _CategoryPromptViewState extends State<CategoryPromptView> {
               final isLocked = index >= 5; // 🔥 0–4 free, 5+ locked
 
               return InkWell(
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    '/promptDetail',
-                    arguments: {'item': item, 'isLocked': isLocked},
-                  );
+                onTap: () async {
+                  /// 🔹 Pro user → direct navigate
+                  if (UserPrefs.getStatusUser() == true) {
+                    Navigator.pushNamed(
+                      context,
+                      '/promptDetail',
+                      arguments: {'item': item, 'isLocked': isLocked},
+                    );
+                    return;
+                  }
+
+                  /// 🔹 Increase counter
+                  int tapCount = UserPrefs.getTapCount() + 1;
+                  await UserPrefs.setTapCount(tapCount);
+
+                  /// 🔥 Every 3 taps → show ad FIRST, then navigate
+                  if (tapCount % 3 == 0) {
+                    AdmobManager().showInterstitialAd(
+                      onAdShownOrFailed: () async {
+                        Navigator.pushNamed(
+                          context,
+                          '/promptDetail',
+                          arguments: {'item': item, 'isLocked': isLocked},
+                        );
+                      },
+                    );
+                  } else {
+                    /// 🔹 Normal navigate
+                    Navigator.pushNamed(
+                      context,
+                      '/promptDetail',
+                      arguments: {'item': item, 'isLocked': isLocked},
+                    );
+                  }
                 },
                 child: Container(
                   margin: EdgeInsets.only(bottom: 8),

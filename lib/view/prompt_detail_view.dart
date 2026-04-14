@@ -141,23 +141,33 @@ class _PromptDetailViewState extends State<PromptDetailView> with CheckUser {
     }
   }
 
-  void copyPrompt() {
+  void copyPrompt() async {
     final text = _controller.text;
 
     Clipboard.setData(ClipboardData(text: text));
-
-    setState(() {
-      copyCount++;
-    });
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Copied to clipboard")),
     );
 
-    /// 🔥 Show Ads every 2 copies (non-pro only)
-    if (!_statusUser && copyCount % 2 == 0) {
+    /// 🔹 Get stored values
+    int copyCount = UserPrefs.getCopyCount() + 1;
+    DateTime? lastAdTime = UserPrefs.getLastAdTime();
+
+    /// 🔹 Save updated count
+    await UserPrefs.setCopyCount(copyCount);
+
+    /// 🔥 Ad Logic
+    if (!_statusUser &&
+        copyCount >= 2 &&
+        (lastAdTime == null ||
+            DateTime.now().difference(lastAdTime) > const Duration(seconds: 30))) {
+
       AdmobManager().showInterstitialAd();
-      debugPrint('Interstitial Show');
+
+      /// reset
+      await UserPrefs.setCopyCount(0);
+      await UserPrefs.setLastAdTime(DateTime.now());
     }
   }
 
