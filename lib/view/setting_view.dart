@@ -283,20 +283,32 @@ class _SettingViewState extends State<SettingView> with CheckUser {
                   title: 'Rate App',
                   onTap: () async {
                     await InAppReview.instance.openStoreListing(
-                      appStoreId: "6747463143",
+                      appStoreId: AppStrings.appStoreID,
                     );
                   },
                 ),
-                AboutTile(
-                  iconPath: 'assets/share_app.png',
-                  title: 'Share App',
-                  onTap: () async {
-                    const String appLink =
-                        'https://apps.apple.com/app/${AppStrings.appStoreID}'; // Replace with your app's link
-                    const String textToShare =
-                        'Check out this amazing app: $appLink';
-                    SharePlus.instance.share(
-                      ShareParams(text: textToShare),
+                Builder(
+                  builder: (context) {
+                    return AboutTile(
+                      iconPath: 'assets/share_app.png',
+                      title: 'Share App',
+                      onTap: () async {
+                        const String appLink =
+                            'https://apps.apple.com/app/${AppStrings.appStoreID}';
+
+                        const String textToShare =
+                            'Check out this amazing app: $appLink';
+
+                        final box = context.findRenderObject() as RenderBox;
+
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            text: textToShare,
+                            sharePositionOrigin:
+                            box.localToGlobal(Offset.zero) & box.size,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
